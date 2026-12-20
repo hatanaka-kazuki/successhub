@@ -1,0 +1,81 @@
+x-db: &db
+  PGHOST: db
+  PGUSER: successhub
+  PGDATABASE: successhub
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+  PGTZ: Asia/Tokyo
+  PGSSLMODE: disable
+x-go: &go
+  image: golang:1.26-alpine
+  working_dir: /app
+  volumes:
+    - ./backend:/app
+    - modules:/go/pkg/mod
+    - builds:/root/.cache/go-build
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: successhub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "successhub"]
+      interval: 2s
+      retries: 30
+  migrate:
+    image: postgres:17-alpine
+    environment: *db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./database:/sql:ro
+    command: psql -X -v ON_ERROR_STOP=1 -f /sql/up.sql
+  api:
+    <<: *go
+    environment:
+      <<: *db
+      APP_ORIGIN: ${APP_ORIGIN:-}
+    command: go run ./cmd/api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 3s
+      retries: 60
+  seed:
+    <<: *go
+    profiles: [demo]
+    environment:
+      <<: *db
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      SEED_DATE: ${SEED_DATE:-}
+    volumes:
+      - ./backend:/app
+      - ./database/seeds:/seed:ro
+      - modules:/go/pkg/mod
+      - builds:/root/.cache/go-build
+    command: go run ./cmd/seed
+  web:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - deps:/app/node_modules
+      - next:/app/.next
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:3000:3000"]
+    command: sh -c "npm ci && npm run dev"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  data:
+  deps:
+  next:
+  modules:
+  builds:

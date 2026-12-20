@@ -1,0 +1,19 @@
+name: 不具合の報告
+description: 再現手順と期待する動作を共有する
+body:
+  - type: markdown
+    attributes:
+      value: 公開してよい架空データのみを使用してください。秘密値や脆弱性の詳細は記載しないでください。
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 対象画面、権限、端末・ブラウザと操作の順序
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 期待した動作と実際の動作
+    validations:
+      required: true

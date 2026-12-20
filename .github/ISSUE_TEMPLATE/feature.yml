@@ -1,0 +1,17 @@
+name: 機能の提案
+description: CS 業務の課題と改善案を共有する
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 誰がどの業務で困っているか
+      description: 実際の顧客名や個人情報は記載しないでください。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 改善案と完了条件
+      description: 確認したい操作や指標を記載してください。
+    validations:
+      required: true
